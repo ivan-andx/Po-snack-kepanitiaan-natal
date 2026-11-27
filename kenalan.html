@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History Pemesan · PO Jajanan FPK Kemahkris</title>
+<style>
+  :root{--o:#ff7a1a;--o2:#ffb347;--pink:#e63b7a;--blue:#2f7de1;--ink:#2b1a0e;--bg:#fff7ef;--card:#fff;--wa:#25d366;--line:#f0d8c2}
+  @media (prefers-color-scheme:dark){:root{--ink:#fbeee2;--bg:#1d140d;--card:#2a1d13;--line:#4a3424}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--o),var(--o2));color:#fff;padding:20px 18px}
+  header .in{max-width:620px;margin:0 auto}
+  header a{color:#fff;font-size:.9rem;text-decoration:none;opacity:.9}
+  header h1{margin:6px 0 0;font-size:1.4rem}
+  header p{margin:4px 0 0;opacity:.9;font-size:.9rem}
+  main{max-width:620px;margin:0 auto;padding:18px}
+  .box{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(0,0,0,.07);margin-bottom:14px}
+  .stats{display:flex;gap:10px;margin-bottom:14px}
+  .stat{flex:1;background:var(--card);border-radius:14px;padding:12px;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.06)}
+  .stat b{display:block;font-size:1.5rem}
+  .stat span{font-size:.8rem;opacity:.75}
+  ul{list-style:none;padding:0;margin:0}
+  li{padding:12px 0;border-bottom:1px dashed var(--line)}
+  li:last-child{border:0}
+  .nm{font-weight:700}
+  .ket{display:inline-block;margin-top:5px;font-size:.78rem;font-weight:600;padding:3px 10px;border-radius:999px}
+  .ket.cewe{background:#ffe0ec;color:#a3164c}
+  .ket.cowo{background:#dceaff;color:#1b4f99}
+  .ket.x{background:#eee;color:#555}
+  .sub{font-size:.85rem;margin-top:5px}
+  .muted{opacity:.65;font-size:.8rem}
+  button{font:inherit;border:0;border-radius:999px;padding:11px 18px;font-weight:600;cursor:pointer;margin-top:10px}
+  .wa{background:var(--wa);color:#fff;width:100%}
+  .err{color:#d33}
+  input{width:100%;margin-top:10px;padding:12px;border-radius:12px;border:2px solid var(--line);font:inherit;background:transparent;color:inherit}
+  .pri{background:var(--o);color:#fff}
+  summary{cursor:pointer}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="/">← Balik ke chat</a>
+  <h1>📜 History Pemesan</h1>
+  <p>Semua kakak yang udah mampir & pesen di PO Jajanan FPK Kemahkris</p>
+</div></header>
+<main>
+  <form class="box" id="gate" hidden>
+    <p><b>🔒 Halaman ini dikunci</b></p>
+    <p class="muted">Masukin password dulu buat lihat History Pemesan.</p>
+    <input id="hpass" type="password" autocomplete="current-password" placeholder="Password history" required>
+    <button class="pri" type="submit">Masuk</button>
+    <p class="err" id="gerr"></p>
+  </form>
+  <div id="isi" hidden>
+  <div class="stats">
+    <div class="stat"><b id="nCewe">–</b><span>💘 pelaku gombal</span></div>
+    <div class="stat"><b id="nCowo">–</b><span>🤝 cees Bos Ivan</span></div>
+  </div>
+  <div class="box">
+    <p class="muted" id="count">Memuat…</p>
+    <ul id="ul"></ul>
+    <button class="wa" id="wa" hidden>Kirim list ke WhatsApp</button>
+  </div>
+  <details class="box" id="adm">
+    <summary class="muted">🔑 Mode Bos Ivan (lihat nama asli)</summary>
+    <input id="key" type="password" autocomplete="current-password" placeholder="Kunci admin">
+    <button class="pri" id="go">Buka</button> <button id="out" hidden>Keluar</button>
+    <p class="err" id="err"></p>
+  </details>
+  <p style="text-align:center"><button id="lock">🔒 Kunci lagi</button></p>
+  </div>
+</main>
+<script>
+const WA="6282145421092";
+let rows=[];
+const ket=g=>g==="cewe"?"💘 Pelaku yang telah gombalin Bos Ivan":g==="cowo"?"🤝 Cees nya Bos Ivan":"🤔 Belum ketahuan";
+const nama=r=>r.nama||(r.gender==="cewe"?"Kakak cantik misterius 🤫":r.gender==="cowo"?"Bosku tanpa nama":"Tanpa nama");
+const status=r=>r.gender!=="cewe"?"":r.jomblo===true?(r.mauDikenalin===true?"jomblo · mau dikenalin 💘":r.mauDikenalin===false?"jomblo · belum mau":"jomblo"):r.jomblo===false?"udah ada yang punya":"";
+async function load(){
+  const c=document.getElementById("count");
+  let res;
+  const k=localStorage.getItem("po_admin_key")||"";
+  const hp=sessionStorage.getItem("po_history_pass")||"";
+  const gate=document.getElementById("gate"),isi=document.getElementById("isi"),gerr=document.getElementById("gerr");
+  if(!hp&&!k){gate.hidden=false;isi.hidden=true;return;}
+  const h={};if(hp)h["x-history-key"]=hp;if(k)h["x-admin-key"]=k;
+  try{res=await fetch("/api/kenalan",{headers:h});}catch{res=null;}
+  if(res&&res.status===401){
+    sessionStorage.removeItem("po_history_pass");localStorage.removeItem("po_admin_key");
+    gate.hidden=false;isi.hidden=true;gerr.textContent=(hp||k)?"Password salah, coba lagi ya 🙈":"";return;
+  }
+  gate.hidden=true;isi.hidden=false;gerr.textContent="";
+  if(!res||!res.ok){c.textContent="Gagal memuat history.";c.className="err";return;}
+  rows=await res.json();
+  const admin=res.headers.get("x-admin")==="1",err=document.getElementById("err");
+  if(k&&!admin){localStorage.removeItem("po_admin_key");err.textContent="Kunci admin salah.";}else err.textContent="";
+  document.getElementById("out").hidden=!admin;
+  const ul=document.getElementById("ul");ul.innerHTML="";
+  rows.forEach(r=>{
+    const li=document.createElement("li");
+    const n=document.createElement("div");n.className="nm";n.textContent=nama(r);
+    const k=document.createElement("span");k.className="ket "+(r.gender==="cewe"||r.gender==="cowo"?r.gender:"x");k.textContent=ket(r.gender);
+    li.append(n,k);
+    if(r.pesanan){const p=document.createElement("div");p.className="sub";p.textContent="🛍️ "+r.pesanan;li.appendChild(p);}
+    const st=status(r);
+    const m=document.createElement("div");m.className="muted";m.textContent=(st?st+" · ":"")+new Date(r.createdAt).toLocaleString("id-ID");
+    li.appendChild(m);ul.appendChild(li);
+  });
+  document.getElementById("nCewe").textContent=rows.filter(r=>r.gender==="cewe").length;
+  document.getElementById("nCowo").textContent=rows.filter(r=>r.gender==="cowo").length;
+  c.className="muted";c.textContent=rows.length?rows.length+" orang tercatat":"Belum ada yang tercatat nih.";
+  document.getElementById("wa").hidden=!rows.length;
+}
+document.getElementById("wa").onclick=()=>{
+  const msg="History pemesan PO Jajanan 📜\n"+rows.map((r,i)=>(i+1)+". "+nama(r)+" — "+ket(r.gender).replace(/^\S+\s/,"")+(r.pesanan?" | "+r.pesanan:"")).join("\n");
+  window.open("https://wa.me/"+WA+"?text="+encodeURIComponent(msg),"_blank","noopener");
+};
+document.getElementById("go").onclick=()=>{localStorage.setItem("po_admin_key",document.getElementById("key").value);document.getElementById("key").value="";load();};
+document.getElementById("gate").onsubmit=e=>{e.preventDefault();const v=document.getElementById("hpass").value;document.getElementById("hpass").value="";if(v){sessionStorage.setItem("po_history_pass",v);load();}};
+document.getElementById("lock").onclick=()=>{sessionStorage.removeItem("po_history_pass");localStorage.removeItem("po_admin_key");load();};
+document.getElementById("out").onclick=()=>{localStorage.removeItem("po_admin_key");load();};
+load();
+</script>
+</body>
+</html>
